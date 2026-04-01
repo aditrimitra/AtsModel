@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% block title %}My Attendance — {{ user.username }}{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Attendance</h1>
+      <p class="page-sub">Overview for {{ month_name }}</p>
+    </div>
+    <button class="btn-primary" onclick="toggleModal('queryModal')">✉ Send Query</button>
+  </div>
+
+  <!-- Overall Stats -->
+  <div class="stats-grid">
+    <div class="stat-card glass-card">
+      <div class="stat-circle">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:var(--primary);stop-opacity:1" />
+              <stop offset="100%" style="stop-color:var(--primary-light);stop-opacity:1" />
+            </linearGradient>
+          </defs>
+          <circle class="circle-bg" cx="60" cy="60" r="50"/>
+          <circle class="circle-fill" cx="60" cy="60" r="50"
+            stroke-dasharray="314"
+            stroke-dashoffset="314"
+            data-pct="{{ stats.percentage }}"/>
+        </svg>
+        <div class="circle-text">
+          <span class="circle-val">{{ stats.percentage }}%</span>
+          <span class="circle-label">Attendance</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-card glass-card stat-mini-grid">
+      <div class="mini-stat">
+        <div class="mini-val present-color">{{ stats.present }}</div>
+        <div class="mini-label">Days Present</div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-val absent-color">{{ stats.absent }}</div>
+        <div class="mini-label">Days Absent</div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-val">{{ stats.total }}</div>
+        <div class="mini-label">Total Classes</div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-val {% if stats.percentage >= 75 %}present-color{% else %}absent-color{% endif %}">
+          {% if stats.percentage >= 75 %}Good{% elif stats.percentage >= 50 %}Risk{% else %}Low{% endif %}
+        </div>
+        <div class="mini-label">Status</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subject-wise Breakdown -->
+  {% if subject_stats %}
+  <div class="glass-card" style="margin-top:2rem;">
+    <h3 style="margin-bottom:1.5rem;">Subject-wise Breakdown</h3>
+    <div class="subject-grid">
+      {% for sub in subject_stats %}
+      <div class="subject-card">
+        <div class="subject-name">{{ sub.subject }}</div>
+        <div class="subject-stats-row">
+          <span class="badge badge-success">{{ sub.present }} P</span>
+          <span class="badge badge-danger">{{ sub.absent }} A</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-inner {% if sub.percentage >= 75 %}bar-good{% elif sub.percentage >= 50 %}bar-warn{% else %}bar-bad{% endif %}"
+               style="--w: {{ sub.percentage|default:0 }}%; width: var(--w);"></div>
+        </div>
+        <div class="subject-pct {% if sub.percentage >= 75 %}present-color{% elif sub.percentage >= 50 %}warn-color{% else %}absent-color{% endif %}">
+          {{ sub.percentage }}%
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Daily Records Table -->
+  <div class="glass-card" style="margin-top:2rem;">
+    <h3 style="margin-bottom:1.5rem;">Daily Attendance Log — {{ month_name }}</h3>
+    <div class="attendance-table-wrapper">
+      <table class="attendance-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Date</th>
+            <th>Subject</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in daily_records %}
+          <tr>
+            <td class="row-num">{{ forloop.counter }}</td>
+            <td>{{ record.date }}</td>
+            <td>{{ record.subject }}</td>
+            <td>
+              {% if record.status == 'present' %}
+                <span class="badge badge-success">✅ Present</span>
+              {% else %}
+                <span class="badge badge-danger">❌ Absent</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="empty-row">No attendance records found for this month. Check back later.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Query Modal -->
+<div class="modal-overlay" id="queryModal" onclick="closeModalOutside(event, 'queryModal')">
+  <div class="modal-box modal-lg">
+    <div class="modal-header">
+      <h3>✉ Send a Query</h3>
+      <button onclick="toggleModal('queryModal')" class="modal-close">✕</button>
+    </div>
+    <p style="color:var(--muted);margin-bottom:1.5rem;">Your message will be sent directly to the university's attendance department.</p>
+    <form method="POST" action="{% url 'send_query' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Subject</label>
+        <select name="query_subject">
+          <option>Attendance Discrepancy</option>
+          <option>Medical Leave Request</option>
+          <option>Attendance Certificate</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Your Message</label>
+        <textarea name="message" rows="5" placeholder="Describe your query in detail..." required></textarea>
+      </div>
+      <div style="display:flex;gap:1rem;justify-content:flex-end;margin-top:1rem;">
+        <button type="button" class="btn-secondary" onclick="toggleModal('queryModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Send Query</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function toggleModal(id) {
+    document.getElementById(id).classList.toggle('active');
+}
+function closeModalOutside(e, id) {
+    if (e.target.id === id) toggleModal(id);
+}
+
+// Animate circular progress
+document.addEventListener('DOMContentLoaded', () => {
+    const circle = document.querySelector('.circle-fill');
+    if (circle) {
+        const pct = parseFloat(circle.getAttribute('data-pct')) || 0;
+        const circumference = 314; // Approximate for r=50 circle
+        const offset = circumference - (pct / 100) * circumference;
+        
+        // Timeout to allow initial opacity/render
+        setTimeout(() => {
+            circle.style.strokeDashoffset = offset;
+        }, 100);
+    }
+});
+</script>
+{% endblock %}

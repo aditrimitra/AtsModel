@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+{% block title %}Mark Attendance — Admin{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Mark Attendance</h1>
+      <p class="page-sub">Select a subject and date, then mark each student as present or absent.</p>
+    </div>
+    <button class="btn-primary" onclick="toggleModal('addSubjectModal')">+ Add Subject</button>
+  </div>
+
+  <!-- Filter Bar -->
+  <form method="GET" action="{% url 'admin_dashboard' %}" class="filter-bar glass-card">
+    <div class="filter-group">
+      <label>Subject</label>
+      <select name="subject" id="subjectSelect" onchange="this.form.submit()">
+        <option value="">— Select Subject —</option>
+        {% for name, data in subjects.items %}
+          <option value="{{ name }}" {% if selected_subject == name %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Date</label>
+      <input type="date" name="date" value="{{ selected_date }}" max="{{ today }}" onchange="this.form.submit()">
+    </div>
+  </form>
+
+  <!-- Attendance Form -->
+  {% if selected_subject %}
+  <form method="POST" action="{% url 'mark_attendance' %}" id="attendanceForm">
+    {% csrf_token %}
+    <input type="hidden" name="subject" value="{{ selected_subject }}">
+    <input type="hidden" name="date" value="{{ selected_date }}">
+
+    <div class="glass-card" style="margin-top:1.5rem;">
+      <div class="card-header-row">
+        <h3>{{ selected_subject }} — {{ selected_date }}</h3>
+        <div class="bulk-actions">
+          <button type="button" class="btn-sm btn-success" onclick="markAll('present')">✅ Mark All Present</button>
+          <button type="button" class="btn-sm btn-danger" onclick="markAll('absent')">❌ Mark All Absent</button>
+        </div>
+      </div>
+
+      <div class="attendance-table-wrapper">
+        <table class="attendance-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Student</th>
+              <th>Email</th>
+              <th class="th-center">Present</th>
+              <th class="th-center">Absent</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for student in students %}
+            {% with existing_status=existing_attendance|get_item:student.username %}
+            <tr class="att-row">
+              <td class="row-num">{{ forloop.counter }}</td>
+              <td>
+                <div class="student-cell">
+                  <div class="s-avatar">{{ student.username|first|upper }}</div>
+                  <span>{{ student.username }}</span>
+                </div>
+              </td>
+              <td class="muted">{{ student.email }}</td>
+              <td class="td-center">
+                <label class="radio-pill present-pill">
+                  <input type="radio" name="student_{{ student.username }}" value="present"
+                    {% if existing_status == 'present' or not existing_status %}checked{% endif %}>
+                  <span>Present</span>
+                </label>
+              </td>
+              <td class="td-center">
+                <label class="radio-pill absent-pill">
+                  <input type="radio" name="student_{{ student.username }}" value="absent"
+                    {% if existing_status == 'absent' %}checked{% endif %}>
+                  <span>Absent</span>
+                </label>
+              </td>
+            </tr>
+            {% endwith %}
+            {% empty %}
+            <tr>
+              <td colspan="5" class="empty-row">No students enrolled. Add students via the admin panel.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary btn-lg">💾 Save Attendance</button>
+      </div>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty-state glass-card">
+    <div class="empty-icon">📅</div>
+    <h3>Select a Subject to Begin</h3>
+    <p>Use the filters above to choose a subject and date.</p>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Add Subject Modal -->
+<div class="modal-overlay" id="addSubjectModal" onclick="closeModalOutside(event, 'addSubjectModal')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Add New Subject</h3>
+      <button onclick="toggleModal('addSubjectModal')" class="modal-close">✕</button>
+    </div>
+    <form method="POST" action="{% url 'add_subject' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Subject Name</label>
+        <input type="text" name="subject_name" placeholder="e.g. Mathematics" required>
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;margin-top:1rem;">Add Subject</button>
+    </form>
+  </div>
+</div>
+
+<script>
+function toggleModal(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('active');
+}
+function closeModalOutside(e, id) {
+    if (e.target.id === id) toggleModal(id);
+}
+function markAll(status) {
+    document.querySelectorAll(`input[type=radio][value="${status}"]`).forEach(r => r.checked = true);
+}
+</script>
+{% endblock %}

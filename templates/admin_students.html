@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}All Students — Admin{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Student Overview</h1>
+      <p class="page-sub">Monthly attendance summary for {{ month_name }}</p>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <table class="attendance-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student</th>
+          <th>Present</th>
+          <th>Absent</th>
+          <th>Total Classes</th>
+          <th>Attendance %</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in student_stats %}
+        <tr>
+          <td class="row-num">{{ forloop.counter }}</td>
+          <td>
+            <div class="student-cell">
+              <div class="s-avatar">{{ item.student.username|first|upper }}</div>
+              <div>
+                <div>{{ item.student.username }}</div>
+                <div class="muted" style="font-size:0.8rem;">{{ item.student.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="badge badge-success">{{ item.stats.present }}</span></td>
+          <td><span class="badge badge-danger">{{ item.stats.absent }}</span></td>
+          <td>{{ item.stats.total }}</td>
+          <td>
+            <div class="progress-mini">
+              <div class="progress-mini-bar" style="--w: {{ item.stats.percentage|default:0 }}%; width: var(--w);"></div>
+            </div>
+            <span style="font-weight: 600;">{{ item.stats.percentage }}%</span>
+          </td>
+          <td>
+            {% if item.stats.percentage >= 75 %}
+              <span class="badge badge-success">✅ Good</span>
+            {% elif item.stats.percentage >= 50 %}
+              <span class="badge badge-warning">⚠️ At Risk</span>
+            {% else %}
+              <span class="badge badge-danger">🚨 Low</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-row">No student data available for this month.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

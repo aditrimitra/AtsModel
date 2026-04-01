@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Sign In — ATS Portal{% endblock %}
+{% block content %}
+<div class="auth-page">
+    <div class="auth-bg">
+        <div class="auth-blob blob-1"></div>
+        <div class="auth-blob blob-2"></div>
+        <div class="auth-blob blob-3"></div>
+    </div>
+
+    <div class="auth-card" id="loginCard">
+        <div class="auth-header">
+            <div class="auth-logo">📋</div>
+            <h1>Welcome Back</h1>
+            <p>Sign in to the Attendance Tracking System</p>
+        </div>
+
+        <!-- Login Type Selector -->
+        <div class="auth-tabs" id="authTabs">
+            <button class="tab-btn active" id="tab-student" onclick="setRole('student')">
+                🎓 Student
+            </button>
+            <button class="tab-btn" id="tab-admin" onclick="setRole('admin')">
+                🏫 Admin
+            </button>
+        </div>
+
+        <div class="auth-hint" id="authHint">
+            <span id="hintText">Login as a Student to view your attendance</span>
+        </div>
+
+        <form method="POST" action="{% url 'login' %}" class="auth-form">
+            {% csrf_token %}
+            <input type="hidden" name="role_hint" id="roleHint" value="student">
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">👤</span>
+                    <input type="text" id="username" name="username" placeholder="Enter your username" required autocomplete="username">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+                    <button type="button" class="toggle-password" onclick="togglePassword()">👁</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-auth" id="loginBtn">
+                Sign In
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Demo Credentials &nbsp;|&nbsp; Admin: <code>admin / admin123</code> &nbsp;|&nbsp; Student: <code>student_01 / pass123</code></p>
+        </div>
+    </div>
+</div>
+
+<script>
+function setRole(role) {
+    document.getElementById('roleHint').value = role;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + role).classList.add('active');
+
+    const hints = {
+        student: 'Login as a Student to view your attendance',
+        admin: 'Login as Admin to mark attendance for students',
+    };
+    document.getElementById('hintText').textContent = hints[role];
+}
+
+function togglePassword() {
+    const pw = document.getElementById('password');
+    pw.type = pw.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}

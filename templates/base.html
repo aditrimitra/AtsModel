@@ -1,0 +1,76 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ATS - Attendance Tracking System for students and teachers">
+    <title>{% block title %}ATS Portal{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<nav class="navbar">
+    <div class="nav-brand">
+        <div class="nav-icon">📋</div>
+        <span>ATS Portal</span>
+    </div>
+    <div class="nav-menu">
+        {% if user.profile.role == 'admin' %}
+            <a href="{% url 'admin_dashboard' %}" class="nav-link {% if page == 'attendance' %}active{% endif %}">
+                <span>📅</span> Mark Attendance
+            </a>
+            <a href="{% url 'admin_students' %}" class="nav-link {% if page == 'students' %}active{% endif %}">
+                <span>👥</span> Students
+            </a>
+        {% else %}
+            <a href="{% url 'student_dashboard' %}" class="nav-link {% if page == 'dashboard' %}active{% endif %}">
+                <span>📊</span> My Dashboard
+            </a>
+        {% endif %}
+    </div>
+    <div class="nav-user">
+        <div class="user-avatar">{{ user.username|first|upper }}</div>
+        <div class="user-info">
+            <span class="user-name">{{ user.username }}</span>
+            <span class="user-role">{{ user.profile.role|title }}</span>
+        </div>
+        <a href="{% url 'logout' %}" class="btn-logout" title="Logout">↩</a>
+    </div>
+</nav>
+{% endif %}
+
+<div class="toast-container">
+    {% if messages %}
+        {% for message in messages %}
+        <div class="toast toast-{{ message.tags }}" role="alert">
+            <span class="toast-icon">
+                {% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% else %}ℹ️{% endif %}
+            </span>
+            <span class="toast-text">{{ message }}</span>
+            <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+        </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<main class="main-content">
+    {% block content %}{% endblock %}
+</main>
+
+<script>
+    // Auto-dismiss toasts after 5 seconds
+    document.querySelectorAll('.toast').forEach(toast => {
+        setTimeout(() => {
+            toast.style.animation = 'slideOut 0.4s ease forwards';
+            setTimeout(() => toast.remove(), 400);
+        }, 5000);
+    });
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

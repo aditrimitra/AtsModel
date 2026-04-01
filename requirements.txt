@@ -1,0 +1,3 @@
+django
+firebase-admin
+python-dotenv
